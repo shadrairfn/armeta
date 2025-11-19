@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html>
+<body>
+  <h1>Token diterima:</h1>
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const token = params.get("token");
+    document.body.innerHTML += `<p>${token}</p>`;
+  </script>
+</body>
+</html>
