@@ -8,7 +8,7 @@ export const users = pgTable("users", {
   password: varchar("password", { length: 128 }).notNull(),
   image: varchar("image", { length: 255 }),
   poin_reputasi: integer("poin_reputasi").default(0),
-  refreshToken: varchar("refresh_token", { length: 255 })
+  refreshToken: text("refresh_token"),
 });
 
 export const usersRelations = relations(users, ({ many }) => ({

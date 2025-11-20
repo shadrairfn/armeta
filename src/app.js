@@ -1,40 +1,61 @@
-import express from 'express';
+// app.js
+import express from "express";
 import session from "express-session";
-import cors from 'cors';
-import dotenv from 'dotenv';
-import authRoutes from './routes/googleAuth.js';
-import passportConfig from './config/passport.js';
-import { connectDB } from './db/index.js';
-import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
+import cors from "cors";
+import dotenv from "dotenv";
+import path from "path";
+import { fileURLToPath } from "url";
 
 dotenv.config();
 
+// ✅ Load konfigurasi Passport (strategy Google, serialize, deserialize)
+import "./config/passport.js";
+import passport from "passport";
+
+import authRoutes from "./routes/googleAuth.js";
+import userRoutes from "./routes/userRoutes.js";
+import { errorHandler, notFoundHandler } from "./middleware/errorHandler.js";
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
 const app = express();
-const PORT = process.env.PORT || 3000;
 
-// Middleware
-app.use(cors()); // Enable CORS
-app.use(express.json()); // Parse JSON bodies
-app.use(express.urlencoded({ extended: true })); // Parse URL-encoded bodies
+// ====== Middleware dasar ======
+app.use(cors());
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
 
-// Session middleware (required for Passport)
+app.use((req, res, next) => {
+  console.log(`🌐 ${req.method} ${req.url}`);
+  next();
+});
+
+// ====== Static files ======
+const publicPath = path.join(__dirname, "..", "public");
+console.log("📁 Serving static files from:", publicPath);
+app.use(express.static(publicPath));
+
+// ====== Session (Wajib sebelum passport.session) ======
 app.use(
   session({
     secret: process.env.SESSION_SECRET || "armeta-secret-key",
     resave: false,
     saveUninitialized: false,
     cookie: {
-      secure: false, // Set true jika production dengan HTTPS
-      maxAge: 24 * 60 * 60 * 1000, // 24 hours
+      secure: false, // true kalau sudah pakai HTTPS (production)
+      maxAge: 24 * 60 * 60 * 1000,
     },
   })
 );
 
-app.use(passportConfig.initialize());
-app.use(passportConfig.session());
+// ====== Passport ======
+app.use(passport.initialize());
+app.use(passport.session());
 
-// Routes
+// ====== Routes ======
 app.use("/auth", authRoutes);
+app.use("/api/users", userRoutes);
 
 app.get("/", (req, res) => {
   res.json({
@@ -44,26 +65,8 @@ app.get("/", (req, res) => {
   });
 });
 
-// 404 Handler - harus setelah semua routes
-app.use(notFoundHandler);
-
-// Error Handler - harus di paling akhir
-app.use(errorHandler);
-
-// Start server
-const startServer = async () => {
-  try {
-    await connectDB();
-    app.listen(PORT, () => {
-      console.log(`Server is running on port ${PORT}`);
-      console.log(`Environment: ${process.env.NODE_ENV || 'development'}`);
-    });
-  } catch (error) {
-    console.error('Failed to start server:', error);
-    process.exit(1);
-  }
-};
-
-startServer();
+// // 404 & Error handler
+// app.use(notFoundHandler);
+// app.use(errorHandler);
 
 export default app;

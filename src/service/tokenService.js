@@ -1,25 +1,23 @@
+// service/tokenService.js
 import jwt from "jsonwebtoken";
 
-const generateAccessToken = (user) => {
-  return jwt.sign(
-    {
-      id_user: user.id_user,
-      email: user.email,
-      nama: user.nama,
-    },
-    process.env.JWT_SECRET,
-    { expiresIn: process.env.JWT_EXPIRES_IN || "15m" } // pendek
-  );
+export const generateAccessToken = (payload) => {
+  return jwt.sign(payload, process.env.JWT_SECRET, {
+    expiresIn: process.env.JWT_EXPIRES_IN || "15m",
+  });
 };
 
-const generateRefreshToken = (user) => {
-  return jwt.sign(
-    {
-      id_user: user.id_user,
-    },
-    process.env.JWT_REFRESH_SECRET,
-    { expiresIn: process.env.JWT_REFRESH_EXPIRES_IN || "7d" } // panjang
-  );
+export const generateRefreshToken = (payload) => {
+  return jwt.sign(payload, process.env.JWT_REFRESH_SECRET, {
+    expiresIn: process.env.JWT_REFRESH_EXPIRES_IN || "7d",
+  });
 };
 
-export { generateAccessToken, generateRefreshToken };
+// (opsional) verifier
+export const verifyAccessToken = (token) => {
+  return jwt.verify(token, process.env.JWT_SECRET);
+};
+
+export const verifyRefreshToken = (token) => {
+  return jwt.verify(token, process.env.JWT_REFRESH_SECRET);
+};
